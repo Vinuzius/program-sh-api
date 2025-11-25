@@ -54,4 +54,8 @@ class Evento_Materiais(SQLModel, table= True):
 
     evento: "Eventos" = Relationship(back_populates="eventoMaterial")
     material: "Materiais" = Relationship(back_populates="eventoMaterial")
- 
+
+
+
+
+

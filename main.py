@@ -1,32 +1,9 @@
 from typing import Union
 from fastapi import Depends, FastAPI
-from sqlmodel import Session, select, col
-from database import create_db_and_tables, engine
-from models import Locais, Materiais
-
-
-## testes
-# def create_material():
-#     m1 = Materiais(nome="Caixa de Som Amplificada Amvox",stock_quantity=3)
-#     with Session(engine) as s:
-#         s.add(m1)
-#         s.commit()
-
-# def select_material():
-#     with Session(engine) as s:
-#         m = s.exec(select(Materiais).where(col(Materiais.using_quantity) > 1))
-#         for material in m:
-#             print(material)
-    
-# def main():
-#     create_db_and_tables()
-#     #create_material()
-#     select_material()
-
-# if __name__ == "__main__":
-#     main()
-
-
+from sqlmodel import Session, select
+from database import  engine
+from models import Locais, Materiais, Eventos
+from dtos import LocalCreate, LocalPublic, EventoPublic
 
 app = FastAPI()
 
@@ -40,14 +17,29 @@ def get_materiais(session: Session = Depends(get_session)):
     materiais = session.exec(select(Materiais)).all()
     return materiais
 
-@app.post("/materiais")
-def create_material(nome: str, ):
-    newMaterial = Materiais(nome="Caixa de Som Amplificada Amvox",stock_quantity=3)
-    with Session(engine) as s:
-        s.add(newMaterial)
-        s.commit()
+@app.post("/materiais", response_model= Materiais) # response vai falar o que deve retornar
+def create_material(material: Materiais, Session: Session = Depends(get_session)):
+    Session.add(material)
+    Session.commit()
+    Session.refresh(material)
+    return material
+
 
 @app.get("/locais")
 def get_locais(session: Session = Depends(get_session)):
     locais = session.exec(select(Locais)).all()
     return locais
+
+@app.post("/locais", response_model= LocalPublic)
+def create_local(local: LocalCreate, session: Session = Depends(get_session)):
+    loc = Locais.model_validate(local)
+    session.add(loc)
+    session.commit()
+    session.refresh(loc)
+    return loc
+
+
+@app.get("/eventos", response_model= list[EventoPublic])
+def get_evento(session: Session = Depends(get_session)):
+    eventos = session.exec(select(Eventos)).all()
+    return eventos
